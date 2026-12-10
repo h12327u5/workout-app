@@ -43,8 +43,9 @@ main{max-width:560px;margin:0 auto;padding:16px}
 h1{font-size:20px;margin:4px 0 2px}
 h2{font-size:14px;color:var(--sub);margin:22px 0 8px;font-weight:600}
 .sub{color:var(--sub);font-size:13px}
-.row{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:8px 12px 8px 8px;margin-bottom:8px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:8px 12px 8px 8px;margin-bottom:8px}
 .row.done{background:var(--acbg);border-color:#a7c98a}
+.row.nost{opacity:.5}
 .ic{width:66px;flex:none;background:var(--tile);border-radius:8px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0}
 .vw{font-size:12px;font-weight:700;line-height:1;color:#fff;border-radius:999px;padding:4px 10px}
 .vw.f{background:#2563eb}
@@ -126,9 +127,16 @@ input[type=text]{flex:1}
 .rb button.on{background:var(--col);border-color:var(--col);color:#fff}
 .sc.sm{padding:5px 10px;font-size:13px}
 .gh{font-size:13px;font-weight:700;color:var(--sub);margin:16px 0 6px}
-.gh.mkh{font-size:15px;color:var(--ac);border-bottom:2px solid var(--ac);padding-bottom:2px;margin-top:22px}
 .mrow.ab{opacity:.55}
 .mk-lbl{font-size:13px;font-weight:600;color:var(--sub)}
+#mks{flex:1}
+.ss{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:13px;font-weight:700;color:#374151;background:#fff;border:1px solid var(--bd);border-radius:12px;padding:6px 10px;text-align:left}
+.ss .r{display:inline-flex;align-items:center;gap:4px}
+.ss .r i{width:9px;height:9px;border-radius:50%;background:var(--col);display:inline-block}
+span.ss.none{color:#9ca3af;background:#f6f7f9;font-weight:600}
+.mpn{flex:1 1 100%;border-top:1px dashed var(--bd);padding-top:8px}
+.mpn .mrow{background:#fafbfc;margin-bottom:6px}
+#sh{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 </style></head>
 <body><main>
 <div class="tabs"><button id="tab1" data-tab="0" class="on">種目</button><button id="tab2" data-tab="1">マシン評価</button><button id="tab3" data-tab="2">同期</button></div>
@@ -137,8 +145,9 @@ input[type=text]{flex:1}
 <div class="bar" style="margin-top:0"><span class="dl" id="dl"></span><span class="cnt" id="cnt" style="margin-left:auto"></span></div>
 <div class="bar"><button id="cb" aria-expanded="false">Calendar</button><button id="dp" aria-label="前の日">‹</button><button id="dn" aria-label="次の日">›</button><button id="tb" hidden>今日</button><input type="date" id="dt" hidden></div>
 <div class="cal" id="cal"><div id="calin"></div></div>
-<div class="sub" style="margin-top:12px">行った店舗</div>
+<div class="sub" style="margin-top:12px">今日の店舗</div>
 <div class="stc" id="stc"></div>
+<div class="sub" id="sh" style="margin-top:6px"></div>
 <div id="ste"></div>
 
 <div id="all" style="margin-top:14px"></div>
@@ -154,6 +163,7 @@ input[type=text]{flex:1}
 <div class="bar" style="margin-top:0"><span class="dl">マシン評価</span><span class="cnt" id="mcnt" style="margin-left:auto"></span></div>
 <div class="sub" style="margin-top:12px">店舗</div>
 <div class="stc" id="mfs"></div>
+<div class="bar" id="mkl"></div>
 <div class="bar"><select id="mrf"><option value="">評価：すべて</option><option value="want">使いたい</option><option value="good">効く</option><option value="unk">分からない</option><option value="none">未評価</option></select><button id="med">編集</button></div>
 <div id="ml" style="margin-top:6px"></div>
 <h2>マシンを追加</h2>
@@ -176,7 +186,7 @@ input[type=text]{flex:1}
 <div class="md" id="md" hidden><div class="box"><div id="mt"></div><div class="sub">削除すると元に戻せません。</div>
 <div class="bar"><button id="mc">キャンセル</button><button class="x sure" id="mo">削除する</button></div></div></div>
 <script>
-var KEY='workout-v1',edit=false,pend=null,mTab=0,mf='',mrf='',mEdit=false,pendM=null,pendK=null,addMk='';
+var KEY='workout-v1',edit=false,pend=null,mTab=0,mf='',mrf='',mEdit=false,pendM=null,pendK=null,OPEN={};
 var M=['大胸筋','広背筋','脊柱起立筋','僧帽筋','三角筋','上腕二頭筋','上腕三頭筋','前腕筋群','腹直筋','腹斜筋','大臀筋','中臀筋','大腿四頭筋','ハムストリングス','内転筋','下腿三頭筋','前脛骨筋'];
 var RT=[['want','使いたい'],['good','効く'],['unk','分からない']],RC={want:'#2563eb',good:'#4d7c0f',unk:'#6b7280'},RATES=['want','good','unk'];
 var BACK=['僧帽筋','広背筋','脊柱起立筋','上腕三頭筋','大臀筋','中臀筋','ハムストリングス','下腿三頭筋'];
@@ -219,35 +229,15 @@ function fixMachines(){
   S.machines.forEach(function(m){
     if(M.indexOf(m.part)<0)m.part=guess(m.name)||'';
     if(RATES.indexOf(m.rate)<0)m.rate='';
+    if(!Array.isArray(m.ab))m.ab=[];
+    delete m.stores;
     if(!S.makers.some(function(k){return k.id===m.mk})){
       var u=S.makers.find(function(k){return k.name==='未設定'});
       if(!u){u={id:mkId(),name:'未設定'};S.makers.push(u)}
       m.mk=u.id;
     }
   });
-  if(!S.place||typeof S.place!=='object'||Array.isArray(S.place))S.place={};
-  /* 旧データ（店舗ごとにメーカーを持つ形）を、店舗×マシンごとの選択に移す */
-  S.stores.forEach(function(st){
-    var ids=Array.isArray(st.mks)?st.mks:(st.mk?[st.mk]:null);
-    if(ids){
-      var o=S.place[st.id]||(S.place[st.id]={});
-      S.machines.forEach(function(m){
-        if(ids.indexOf(m.mk)>=0&&!o[m.name])o[m.name]={mk:m.mk,gone:Array.isArray(m.ab)&&m.ab.indexOf(st.id)>=0};
-      });
-    }
-    delete st.mk;delete st.mks;
-  });
-  S.machines.forEach(function(m){delete m.ab;delete m.stores});
-  Object.keys(S.place).forEach(function(sid){
-    if(!S.stores.some(function(q){return q.id===sid})){delete S.place[sid];return}
-    var o=S.place[sid];
-    Object.keys(o).forEach(function(n){
-      var p=o[n];
-      if(!p||typeof p!=='object'){delete o[n];return}
-      p.gone=!!p.gone;
-      if(p.mk&&!S.makers.some(function(k){return k.id===p.mk}))p.mk='';
-    });
-  });
+  S.stores.forEach(function(st){if(st.mk&&!S.makers.some(function(k){return k.id===st.mk}))st.mk=''});
   ensureCommon();
 }
 function ensureCommon(){
@@ -255,7 +245,7 @@ function ensureCommon(){
     S.ex.forEach(function(e){
       if(e.hid)return;
       var m=S.machines.find(function(q){return q.mk===k.id&&q.name===e.name});
-      if(!m)S.machines.push({id:'m'+Date.now()+Math.floor(Math.random()*1e9),name:e.name,part:e.part||'',mk:k.id,rate:''});
+      if(!m)S.machines.push({id:'m'+Date.now()+Math.floor(Math.random()*1e9),name:e.name,part:e.part||'',mk:k.id,ab:[],rate:''});
       else if(e.part&&m.part!==e.part)m.part=e.part;
     });
   });
@@ -317,19 +307,59 @@ function grpInfo(ex){
   return r;
 }
 function cmpDays(x,y){if(x===y)return 0;if(x===Infinity)return -1;if(y===Infinity)return 1;return y-x}
+/* ---- 今日の店舗とマシン（種目の一覧に表示） ---- */
+function todayStore(){
+  var vs=S.visits[dt.value]||[],id=vs.indexOf(mf)>=0?mf:vs[0];
+  return id?(S.stores.find(function(q){return q.id===id})||null):null;
+}
+function syncMf(){var vs=S.visits[dt.value]||[];if(vs.length&&vs.indexOf(mf)<0)mf=vs[0]}
+function partMachines(ex,st){
+  if(!st||!st.mk)return [];
+  return S.machines.filter(function(m){
+    return m.mk===st.mk&&m.ab.indexOf(st.id)<0&&((ex.part&&m.part===ex.part)||m.name===ex.name);
+  }).sort(function(a,b){
+    return (a.name===ex.name?0:1)-(b.name===ex.name?0:1)||a.name.localeCompare(b.name,'ja');
+  });
+}
+function availAt(ex,st){return !st||!st.mk||partMachines(ex,st).length>0}
+function sumBtn(ex,st){
+  if(!st)return '';
+  if(!st.mk)return '<span class="ss none">この店舗のメーカーが未設定です</span>';
+  var ms=partMachines(ex,st);
+  if(!ms.length)return '<span class="ss none">この店舗にはなし</span>';
+  var c={want:0,good:0,unk:0,'':0};
+  ms.forEach(function(m){c[m.rate||'']++});
+  var h=RT.filter(function(r){return c[r[0]]}).map(function(r){
+    return '<span class="r" style="--col:'+RC[r[0]]+'"><i></i>'+r[1]+' '+c[r[0]]+'</span>';
+  }).join('');
+  if(c[''])h+='<span class="r" style="--col:#d1d5db"><i></i>未評価 '+c['']+'</span>';
+  return '<button class="ss" data-o="'+ex.id+'">'+h+'<span>'+(OPEN[ex.id]?'▴':'▾')+'</span></button>';
+}
+function panelHtml(ex,st){
+  if(!st||!st.mk||!OPEN[ex.id])return '';
+  var ms=partMachines(ex,st);if(!ms.length)return '';
+  return '<div class="mpn"><div class="sub" style="margin-bottom:6px">'+esc(st.name)+'（'+esc(mkName(st.mk))+'）のマシン</div>'+ms.map(function(m){
+    var oth=S.machines.filter(function(o){return o.name===m.name&&o.mk!==m.mk&&o.rate}).map(function(o){return esc(mkName(o.mk))+'：'+RL[o.rate]}).join('　');
+    return '<div class="mrow"><div class="mh"><b>'+esc(m.name)+'</b></div>'+(oth?'<div class="mst">他メーカー　'+oth+'</div>':'')+'<div class="rb">'+RT.map(function(r){
+      return '<button class="'+(m.rate===r[0]?'on':'')+'" style="--col:'+RC[r[0]]+'" data-mr="'+m.id+'|'+r[0]+'">'+r[1]+'</button>';
+    }).join('')+'</div></div>';
+  }).join('')+'</div>';
+}
 function sortList(){
-  var eff={},nm={};
+  var eff={},nm={},av={},ts=todayStore();
   S.ex.forEach(function(e){
     if(e.hid)return;
     var k=e.grp||e.id,v=since(e);
     eff[k]=eff[k]===undefined?v:Math.min(eff[k],v);
     if(nm[k]===undefined||e.name.localeCompare(nm[k],'ja')<0)nm[k]=e.name;
+    av[k]=av[k]||availAt(e,ts);
   });
   return S.ex.slice().sort(function(a,b){
     if(!!a.hid!==!!b.hid)return a.hid?1:-1;
     if(a.hid)return a.name.localeCompare(b.name,'ja');
     var ka=a.grp||a.id,kb=b.grp||b.id;
     if(ka!==kb){
+      if(av[ka]!==av[kb])return av[ka]?-1:1;
       var c=cmpDays(eff[ka],eff[kb]);if(c)return c;
       c=nm[ka].localeCompare(nm[kb],'ja');return c||(ka<kb?-1:1);
     }
@@ -347,7 +377,7 @@ function label(n){return n===Infinity?'未実施':n===0?'今日':n+'日前'}
 function find(id){return S.ex.find(function(e){return e.id===id})}
 function toggle(id){
   var ex=find(id),d=dt.value,i=ex.dates.indexOf(d);
-  if(i>=0)ex.dates.splice(i,1);else ex.dates.push(d);
+  if(i>=0)ex.dates.splice(i,1);else{ex.dates.push(d);OPEN[id]=true}
   save();render();
 }
 function addEx(name,part){
@@ -358,10 +388,11 @@ function addEx(name,part){
   save();return true;
 }
 function row(ex){
-  var gx=grpInfo(ex),n=since(ex),on=ex.dates.indexOf(dt.value)>=0,pl=ex.part||'未分類';
+  var gx=grpInfo(ex),n=since(ex),on=ex.dates.indexOf(dt.value)>=0,pl=ex.part||'未分類',st=todayStore();
+  var nost=st&&st.mk&&!partMachines(ex,st).length?' nost':'';
   var badge=edit?'<select class="pt" data-p="'+ex.id+'">'+M.map(function(m){return '<option'+(m===ex.part?' selected':'')+'>'+m+'</option>'}).join('')+(ex.part?'':'<option selected>未分類</option>')+'</select>':'<span class="pt">'+pl+'</span>';
-  return '<div class="row '+(on?'done':'')+(ex.hid?' hid':'')+'"'+gx.style+'><div class="ic '+(BACK.indexOf(ex.part)>=0?'b':M.indexOf(ex.part)>=0?'f':'')+'">'+vl(ex.part)+icon(ex.part)+'</div><div class="nm"><span>'+esc(ex.name)+'</span>'+badge+(ex.hid?'<span class="hd">非表示</span>':'')+gx.line+(edit?gx.sel+'<button class="vb" data-v="'+ex.id+'">'+(ex.hid?'表示に戻す':'非表示にする')+'</button>':'')+'</div><div class="rt"><div class="d">'+label(n)+'</div><div class="bt"><button class="p'+(on?' on':'')+'" data-t="'+ex.id+'">'+(on?'✓ 済':'やった')+'</button>'+
-  (edit?'<button class="x" data-x="'+ex.id+'">✕</button>':'')+'</div></div></div>';
+  return '<div class="row '+(on?'done':'')+(ex.hid?' hid':'')+nost+'"'+gx.style+'><div class="ic '+(BACK.indexOf(ex.part)>=0?'b':M.indexOf(ex.part)>=0?'f':'')+'">'+vl(ex.part)+icon(ex.part)+'</div><div class="nm"><span>'+esc(ex.name)+'</span>'+badge+(ex.hid?'<span class="hd">非表示</span>':'')+gx.line+sumBtn(ex,st)+(edit?gx.sel+'<button class="vb" data-v="'+ex.id+'">'+(ex.hid?'表示に戻す':'非表示にする')+'</button>':'')+'</div><div class="rt"><div class="d">'+label(n)+'</div><div class="bt"><button class="p'+(on?' on':'')+'" data-t="'+ex.id+'">'+(on?'✓ 済':'やった')+'</button>'+
+  (edit?'<button class="x" data-x="'+ex.id+'">✕</button>':'')+'</div></div>'+panelHtml(ex,st)+'</div>';
 }
 function render(){
   renderHead();renderCal();renderStores();renderYesterday();renderMachines();
@@ -373,6 +404,7 @@ function render(){
 }
 document.body.addEventListener('click',function(e){
   var t=e.target.closest('[data-t]');if(t){toggle(t.getAttribute('data-t'));return}
+  var o=e.target.closest('[data-o]');if(o){var oi=o.getAttribute('data-o');OPEN[oi]=!OPEN[oi];render();return}
   var v=e.target.closest('[data-v]');if(v){var vq=find(v.getAttribute('data-v'));if(vq){vq.hid=!vq.hid;save();render()}return}
   var x=e.target.closest('[data-x]');
   if(x){pend=x.getAttribute('data-x');var ex=find(pend);
@@ -392,21 +424,15 @@ document.getElementById('add').onclick=function(){
 };
 document.getElementById('nn').addEventListener('keydown',function(e){if(e.key==='Enter')document.getElementById('add').click()});
 document.getElementById('ed').onclick=function(){edit=!edit;pend=null;render()};
-dt.onchange=function(){if(!dt.value)dt.value=ymd(new Date());render()};
+dt.onchange=function(){if(!dt.value)dt.value=ymd(new Date());syncMf();render()};
 var smT=null;
 function setMsg(t){var el=document.getElementById('sm');el.textContent=t;clearTimeout(smT);smT=setTimeout(function(){el.textContent=''},5000)}
 function pack(){
-  var nm={},vis={},pl={};
+  var nm={},vis={};
   S.stores.forEach(function(st){nm[st.id]=st.name});
   Object.keys(S.visits).forEach(function(k){var a=S.visits[k].map(function(id){return nm[id]}).filter(Boolean);if(a.length)vis[k]=a});
-  var mc=S.machines.map(function(m){return{name:m.name,part:m.part,rate:m.rate,maker:mkName(m.mk)}});
-  Object.keys(S.place).forEach(function(sid){
-    var sn=nm[sid];if(!sn)return;
-    var o=S.place[sid],r={};
-    Object.keys(o).forEach(function(n){r[n]={maker:mkName(o[n].mk),gone:!!o[n].gone}});
-    if(Object.keys(r).length)pl[sn]=r;
-  });
-  return JSON.stringify({app:'workout',v:3,exportedAt:new Date().toISOString(),ex:S.ex,stores:S.stores.map(function(st){return{name:st.name,c:st.c}}),visits:vis,machines:mc,place:pl});
+  var mc=S.machines.map(function(m){return{name:m.name,part:m.part,rate:m.rate,maker:mkName(m.mk),absent:m.ab.map(function(id){return nm[id]}).filter(Boolean)}});
+  return JSON.stringify({app:'workout',v:2,exportedAt:new Date().toISOString(),ex:S.ex,stores:S.stores.map(function(st){return{name:st.name,c:st.c,maker:mkName(st.mk)}}),visits:vis,machines:mc});
 }
 function importText(txt,quiet){
   try{
@@ -439,11 +465,10 @@ function importText(txt,quiet){
       if(!k){k={id:mkId(),name:n};S.makers.push(k)}
       return k;
     }
-    var lg=[];
     (Array.isArray(j.stores)?j.stores:[]).forEach(function(x){
       if(!x||typeof x.name!=='string')return;
-      var st=ensureStore(x.name);if(!st)return;
-      lg.push({st:st,ml:Array.isArray(x.makers)?x.makers:(x.maker?[x.maker]:[])});
+      var st=ensureStore(x.name),k=x.maker?ensureMaker(x.maker):null;
+      if(st&&k&&!st.mk)st.mk=k.id;
     });
     if(j.visits&&typeof j.visits==='object')Object.keys(j.visits).forEach(function(d){
       if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||!Array.isArray(j.visits[d]))return;
@@ -454,36 +479,19 @@ function importText(txt,quiet){
         if(a.indexOf(st.id)<0){a.push(st.id);av++}
       });
     });
-    var mlist=[];
     (Array.isArray(j.machines)?j.machines:[]).forEach(function(x){
       if(!x||typeof x.name!=='string')return;
       var n=x.name.trim().slice(0,30);if(!n)return;
       var k=ensureMaker(x.maker||'未設定');if(!k)return;
       var t=S.machines.find(function(m){return m.name===n&&m.mk===k.id});
-      if(!t){t={id:'m'+Date.now()+Math.floor(Math.random()*1e6),name:n,part:M.indexOf(x.part)>=0?x.part:guess(n),mk:k.id,rate:''};S.machines.push(t);am++}
+      if(!t){t={id:'m'+Date.now()+Math.floor(Math.random()*1e6),name:n,part:M.indexOf(x.part)>=0?x.part:guess(n),mk:k.id,ab:[],rate:''};S.machines.push(t);am++}
       if(!t.rate&&RATES.indexOf(x.rate)>=0)t.rate=x.rate;
       if(!t.part&&M.indexOf(x.part)>=0)t.part=x.part;
-      mlist.push({n:n,k:k,abs:Array.isArray(x.absent)?x.absent:[]});
+      (Array.isArray(x.absent)?x.absent:[]).forEach(function(sn){
+        var st=typeof sn==='string'?ensureStore(sn):null;
+        if(st&&t.ab.indexOf(st.id)<0)t.ab.push(st.id);
+      });
     });
-    if(!S.place||typeof S.place!=='object')S.place={};
-    if(j.place&&typeof j.place==='object'){
-      Object.keys(j.place).forEach(function(sn){
-        var pv=j.place[sn],st=ensureStore(sn);
-        if(!st||!pv||typeof pv!=='object')return;
-        var o=S.place[st.id]||(S.place[st.id]={});
-        Object.keys(pv).forEach(function(n){
-          var p=pv[n];if(!p||o[n])return;
-          var k=p.maker?ensureMaker(p.maker):null;
-          o[n]={mk:k?k.id:'',gone:!!p.gone};
-        });
-      });
-    }else{
-      lg.forEach(function(q){
-        var ids=q.ml.map(function(n){var k=ensureMaker(n);return k?k.id:''}).filter(Boolean);
-        var o=S.place[q.st.id]||(S.place[q.st.id]={});
-        mlist.forEach(function(e){if(ids.indexOf(e.k.id)>=0&&!o[e.n])o[e.n]={mk:e.k.id,gone:e.abs.indexOf(q.st.name)>=0}});
-      });
-    }
     save();render();
     if(!quiet)setMsg('取り込みました（種目 '+ae+' 件、記録 '+ad+' 件を追加'+(ag?'、同じ扱い '+ag+' 件':'')+(av?'、店舗の記録 '+av+' 件':'')+(am?'、マシン '+am+' 件':'')+'）');
     return true;
@@ -511,7 +519,7 @@ document.getElementById('imp').onchange=function(){
   r.readAsText(f);
 };
 var calOpen=false,cy=0,cm=0,WD=['日','月','火','水','木','金','土'];
-function setDate(v){dt.value=v;render()}
+function setDate(v){dt.value=v;syncMf();render()}
 function shiftDay(n){var d=parse(dt.value);d.setDate(d.getDate()+n);setDate(ymd(d))}
 function renderHead(){
   var d=parse(dt.value),td=ymd(new Date());
@@ -553,10 +561,15 @@ document.getElementById('cal').addEventListener('click',function(e){
 var pendS=null,SC=['#2563eb','#db2777','#d97706','#059669','#7c3aed','#0891b2','#dc2626','#4d7c0f'];
 function scol(st){return SC[(st.c||0)%SC.length]}
 function renderStores(){
-  var vs=S.visits[dt.value]||[];
+  var vs=S.visits[dt.value]||[],ts=todayStore();
   document.getElementById('stc').innerHTML=S.stores.length?S.stores.map(function(st){
-    return '<button class="sc'+(vs.indexOf(st.id)>=0?' on':'')+'" style="--col:'+scol(st)+'" data-sc="'+st.id+'"><i></i>'+esc(st.name)+'</button>';
+    return '<button class="sc'+(ts&&ts.id===st.id?' on':'')+'" style="--col:'+scol(st)+'" data-sc="'+st.id+'"><i></i>'+esc(st.name)+'</button>';
   }).join(''):'<span class="sub">店舗がありません。「編集」で追加できます。</span>';
+  var sh=document.getElementById('sh');
+  if(!S.stores.length)sh.textContent='';
+  else if(!ts)sh.textContent='今日の店舗を選ぶと、各種目にその店舗のマシン評価が出ます。';
+  else if(!ts.mk)sh.innerHTML='<span>この店舗のメーカー：</span><select id="mks2"><option value="">選んでください</option>'+S.makers.map(function(k){return '<option value="'+k.id+'">'+esc(k.name)+'</option>'}).join('')+'</select>';
+  else sh.textContent='メーカー：'+mkName(ts.mk)+'　各種目の「効く」などの表示をタップすると、マシンの評価ができます。';
   var ed=document.getElementById('ste'),k=document.getElementById('sn');k=k?k.value:'';
   if(!edit){ed.innerHTML='';return}
   ed.innerHTML='<div class="cbox" style="margin-top:10px">'+S.stores.map(function(st){
@@ -572,13 +585,15 @@ function addStore(){
 function delStore(id){
   S.stores=S.stores.filter(function(q){return q.id!==id});
   Object.keys(S.visits).forEach(function(k){S.visits[k]=S.visits[k].filter(function(x){return x!==id});if(!S.visits[k].length)delete S.visits[k]});
-  delete S.place[id];
+  S.machines.forEach(function(m){m.ab=m.ab.filter(function(x){return x!==id})});
   if(mf===id)mf='';
   save();
 }
 document.body.addEventListener('click',function(e){
   var c=e.target.closest('[data-sc]');
-  if(c){var k=dt.value,id=c.getAttribute('data-sc'),a=S.visits[k]||[],i=a.indexOf(id);if(i>=0)a.splice(i,1);else a.push(id);if(a.length)S.visits[k]=a;else delete S.visits[k];save();render();return}
+  if(c){var k=dt.value,id=c.getAttribute('data-sc'),a=S.visits[k]||[];
+    if(a.length===1&&a[0]===id)delete S.visits[k];else{S.visits[k]=[id];mf=id}
+    save();render();return}
   var x=e.target.closest('[data-sx]');
   if(x){var st=S.stores.find(function(q){return q.id===x.getAttribute('data-sx')});if(st){pendS=st.id;document.getElementById('mt').textContent='「'+st.name+'」を削除しますか？（この店舗の記録も消えます）';document.getElementById('md').hidden=false}return}
   if(e.target.closest('#sa'))addStore();
@@ -588,44 +603,26 @@ document.body.addEventListener('change',function(e){
   if(n){var st=S.stores.find(function(q){return q.id===n.getAttribute('data-sn')}),v=n.value.trim().slice(0,20);
     if(st&&v&&!S.stores.some(function(q){return q!==st&&q.name===v}))st.name=v;
     save();render()}
+  if(e.target&&e.target.id==='mks2'){var ts=todayStore();if(ts&&e.target.value){ts.mk=e.target.value;save();render()}}
 });
 document.body.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.id==='sn')addStore()});
-/* ---- マシン評価タブ（メーカーは、店舗×マシンごとに選ぶ） ---- */
+/* ---- マシン評価タブ ---- */
 var RL={want:'使いたい',good:'効く',unk:'分からない'};
+function mfind(id){return S.machines.find(function(m){return m.id===id})}
 function curStore(){return S.stores.find(function(q){return q.id===mf})}
 function mkName(id){var k=S.makers.find(function(q){return q.id===id});return k?k.name:''}
-function dn(s){try{return decodeURIComponent(s)}catch(e){return s}}
-function names(){var seen={},a=[];S.machines.forEach(function(m){if(!seen[m.name]){seen[m.name]=1;a.push(m.name)}});return a}
-function ent(name,mk){return S.machines.find(function(m){return m.name===name&&m.mk===mk})}
-function npart(name){var m=S.machines.find(function(q){return q.name===name&&q.part});return m?m.part:''}
-function plc(st,name){return (S.place[st.id]||{})[name]}
-function defMk(st){
-  var p=S.place[st.id]||{},cnt={},best='',bc=0;
-  Object.keys(p).forEach(function(n){
-    var k=p[n].mk;if(!k||!S.makers.some(function(q){return q.id===k}))return;
-    cnt[k]=(cnt[k]||0)+1;if(cnt[k]>bc){bc=cnt[k];best=k}
-  });
-  return best||(S.makers[0]?S.makers[0].id:'');
-}
-function selMk(st,name){var p=plc(st,name);return p&&p.mk&&S.makers.some(function(k){return k.id===p.mk})?p.mk:defMk(st)}
-function setPlace(st,name,f){
-  var o=S.place[st.id]||(S.place[st.id]={});
-  var p=o[name]||(o[name]={mk:selMk(st,name),gone:false});
-  f(p);
-}
-function mrow(name,st){
-  var mid=selMk(st,name),p=plc(st,name),gone=!!(p&&p.gone),e=ent(name,mid),rate=e?e.rate:'',top;
-  var oth=S.machines.filter(function(o){return o.name===name&&o.mk!==mid&&o.rate}).map(function(o){return esc(mkName(o.mk))+'：'+RL[o.rate]}).join('　');
-  var en=encodeURIComponent(name),lk=S.ex.some(function(x){return x.name===name}),part=npart(name);
-  var opts=S.makers.length?S.makers.map(function(k){return '<option value="'+k.id+'"'+(k.id===mid?' selected':'')+'>'+esc(k.name)+'</option>'}).join(''):'<option value="">メーカー未設定</option>';
+function mrow(m,st){
+  var gone=m.ab.indexOf(st.id)>=0,top;
+  var oth=S.machines.filter(function(o){return o.name===m.name&&o.mk!==m.mk&&o.rate}).map(function(o){return esc(mkName(o.mk))+'：'+RL[o.rate]}).join('　');
+  var lk=S.ex.some(function(e){return e.name===m.name});
   if(mEdit){
-    top=(lk?'<div class="mh"><b>'+esc(name)+'</b><span class="pt">種目と連動</span></div>':'<div class="mh"><input type="text" maxlength="30" data-mnm="'+en+'" value="'+esc(name)+'"><button class="x" data-mx="'+en+'">✕</button></div>')+
-      '<div class="mh" style="margin-top:6px">'+(lk?'<span class="pt">'+(part||'未分類')+'</span>':'<select class="pt" data-mp="'+en+'">'+M.map(function(q){return '<option'+(q===part?' selected':'')+'>'+q+'</option>'}).join('')+(part?'':'<option selected>未分類</option>')+'</select>')+'<button class="vb" data-ma="'+en+'">'+(gone?'この店舗にある状態に戻す':'この店舗にはない')+'</button></div>';
+    top=(lk?'<div class="mh"><b>'+esc(m.name)+'</b><span class="pt">種目と連動</span></div>':'<div class="mh"><input type="text" maxlength="30" data-mnm="'+m.id+'" value="'+esc(m.name)+'"><button class="x" data-mx="'+m.id+'">✕</button></div>')+
+      '<div class="mh" style="margin-top:6px">'+(lk?'<span class="pt">'+(m.part||'未分類')+'</span>':'<select class="pt" data-mp="'+m.id+'">'+M.map(function(p){return '<option'+(p===m.part?' selected':'')+'>'+p+'</option>'}).join('')+(m.part?'':'<option selected>未分類</option>')+'</select>')+'<button class="vb" data-ma="'+m.id+'">'+(gone?'この店舗にある状態に戻す':'この店舗にはない')+'</button></div>';
   }else{
-    top='<div class="mh"><b>'+esc(name)+'</b></div>';
+    top='<div class="mh"><b>'+esc(m.name)+'</b></div>';
   }
-  return '<div class="mrow'+(gone?' ab':'')+'">'+top+'<div class="mh" style="margin-top:6px"><span class="mk-lbl">この店舗のメーカー</span><select data-pm="'+en+'" style="flex:1">'+opts+'</select></div>'+(oth?'<div class="mst">他メーカー　'+oth+'</div>':'')+'<div class="rb">'+RT.map(function(r){
-    return '<button class="'+(rate===r[0]?'on':'')+'" style="--col:'+RC[r[0]]+'" data-mr="'+en+'|'+r[0]+'">'+r[1]+'</button>';
+  return '<div class="mrow'+(gone?' ab':'')+'">'+top+(oth?'<div class="mst">他メーカー　'+oth+'</div>':'')+'<div class="rb">'+RT.map(function(r){
+    return '<button class="'+(m.rate===r[0]?'on':'')+'" style="--col:'+RC[r[0]]+'" data-mr="'+m.id+'|'+r[0]+'">'+r[1]+'</button>';
   }).join('')+'</div></div>';
 }
 function renderMachines(){
@@ -640,62 +637,63 @@ function renderMachines(){
   document.getElementById('mfs').innerHTML=S.stores.length?S.stores.map(function(q){
     return '<button class="sc'+(mf===q.id?' on':'')+'" style="--col:'+scol(q)+'" data-mf="'+q.id+'"><i></i>'+esc(q.name)+'</button>';
   }).join(''):'<span class="sub">店舗がありません。「種目」タブの「編集」で追加できます。</span>';
+  document.getElementById('mkl').innerHTML=st?'<span class="mk-lbl">この店舗のメーカー</span><select id="mks"><option value="">未設定</option>'+S.makers.map(function(k){
+    return '<option value="'+k.id+'"'+(k.id===st.mk?' selected':'')+'>'+esc(k.name)+'</option>';
+  }).join('')+'</select>':'';
   document.getElementById('mrf').value=mrf;
   document.getElementById('med').textContent=mEdit?'編集を終了':'編集';
   var list=[];
-  if(st)list=names().filter(function(n){
-    var p=plc(st,n),e=ent(n,selMk(st,n)),r=e?e.rate:'';
-    return (mEdit||!(p&&p.gone))&&(!mrf||(mrf==='none'?!r:r===mrf));
+  if(st&&st.mk)list=S.machines.filter(function(m){
+    return m.mk===st.mk&&(mEdit||m.ab.indexOf(st.id)<0)&&(!mrf||(mrf==='none'?!m.rate:m.rate===mrf));
   }).sort(function(a,b){
-    var x=M.indexOf(npart(a)),y=M.indexOf(npart(b));x=x<0?99:x;y=y<0?99:y;
-    return x-y||a.localeCompare(b,'ja');
+    var x=M.indexOf(a.part),y=M.indexOf(b.part);x=x<0?99:x;y=y<0?99:y;
+    return x-y||a.name.localeCompare(b.name,'ja');
   });
-  document.getElementById('mcnt').textContent=st?list.filter(function(n){var p=plc(st,n);return !(p&&p.gone)}).length+'台':'';
+  document.getElementById('mcnt').textContent=list.filter(function(m){return m.ab.indexOf(st.id)<0}).length+'台';
   var h='',lp=null;
-  list.forEach(function(n){var pt=npart(n)||'未分類';if(pt!==lp){h+='<div class="gh">'+pt+'</div>';lp=pt}h+=mrow(n,st)});
-  if(!h&&st)h='<div class="sub" style="margin-top:10px">'+(!S.makers.length?'メーカーがありません。「編集」で追加できます。':names().length?'条件に合うマシンがありません。':'マシンを追加してください。')+'</div>';
+  list.forEach(function(m){var p=m.part||'未分類';if(p!==lp){h+='<div class="gh">'+p+'</div>';lp=p}h+=mrow(m,st)});
+  if(!h&&st)h='<div class="sub" style="margin-top:10px">'+(!st.mk?'この店舗のメーカーを選ぶと、マシンを記録できます。メーカーがまだ無い場合は「編集」で追加できます。':S.machines.some(function(m){return m.mk===st.mk})?'条件に合うマシンがありません。':'マシンを追加してください。')+'</div>';
   document.getElementById('ml').innerHTML=h;
-  document.getElementById('mhint').textContent=st?'追加すると、すべてのメーカー分のマシンとして登録され、この店舗にあるものとして表示されます。メーカーは、各マシンの欄で選びます。':'';
+  document.getElementById('mhint').textContent=st&&st.mk?'追加すると、「'+mkName(st.mk)+'」のマシンとして登録されます（同じメーカーの店舗で共通です）。':'';
   var kv=document.getElementById('kn');kv=kv?kv.value:'';
   document.getElementById('mmg').innerHTML=mEdit?'<h2>メーカーの管理</h2><div class="cbox">'+S.makers.map(function(k){
     return '<div class="ser"><input type="text" maxlength="20" data-kn="'+k.id+'" value="'+esc(k.name)+'"><button class="x" data-kx="'+k.id+'">✕</button></div>';
-  }).join('')+'<div class="sub" style="margin-top:6px">新しいメーカーを追加（今あるマシン名が、評価なしで入ります）</div><div class="bar"><input type="text" id="kn" maxlength="20" placeholder="メーカー名" value="'+esc(kv)+'"><button class="p" id="kadd">追加</button></div></div>':'';
+  }).join('')+'<div class="sub" style="margin-top:6px">新しいメーカーを追加（種目名と、今のメーカーに共通するマシン名が、評価なしで入ります）</div><div class="bar"><input type="text" id="kn" maxlength="20" placeholder="メーカー名" value="'+esc(kv)+'"><button class="p" id="kadd">追加</button></div></div>':'';
 }
 function addMachine(){
-  var st=curStore();if(!st)return;
+  var st=curStore();if(!st||!st.mk)return;
   var i=document.getElementById('mn'),v=i.value.trim().slice(0,30);if(!v)return;
-  if(!S.makers.length)S.makers.push({id:mkId(),name:'未設定'});
-  S.makers.forEach(function(k){
-    if(!ent(v,k.id))S.machines.push({id:'m'+Date.now()+Math.floor(Math.random()*1e9),name:v,part:guess(v),mk:k.id,rate:''});
-  });
-  setPlace(st,v,function(p){p.gone=false});
-  i.value='';save();render();
+  var d=S.machines.find(function(m){return m.name===v&&m.mk===st.mk});
+  if(d){var ix=d.ab.indexOf(st.id);if(ix>=0){d.ab.splice(ix,1);save()}}
+  else{S.machines.push({id:'m'+Date.now()+Math.floor(Math.random()*1e6),name:v,part:guess(v),mk:st.mk,ab:[],rate:''});save()}
+  i.value='';render();
 }
 function addMaker(){
   var i=document.getElementById('kn'),v=i.value.trim().slice(0,20);if(!v)return;
   if(S.makers.some(function(k){return k.name===v}))return;
-  var k={id:mkId(),name:v},ns=names();
+  var base=null,part={};
+  S.makers.forEach(function(k2){
+    var set={};
+    S.machines.forEach(function(m){if(m.mk===k2.id){set[m.name]=1;if(!part[m.name])part[m.name]=m.part}});
+    if(base===null)base=set;else Object.keys(base).forEach(function(n){if(!set[n])delete base[n]});
+  });
+  var k={id:mkId(),name:v};
   S.makers.push(k);
-  ns.forEach(function(n){S.machines.push({id:'m'+Date.now()+Math.floor(Math.random()*1e9),name:n,part:npart(n),mk:k.id,rate:''})});
+  Object.keys(base||{}).forEach(function(n){
+    S.machines.push({id:'m'+Date.now()+Math.floor(Math.random()*1e9),name:n,part:part[n]||'',mk:k.id,ab:[],rate:''});
+  });
+  var st=curStore();if(st&&!st.mk)st.mk=k.id;
   i.value='';save();render();
 }
 document.body.addEventListener('click',function(e){
   var b=e.target.closest('[data-tab]');if(b){mTab=+b.getAttribute('data-tab');render();return}
   var f=e.target.closest('[data-mf]');if(f){mf=f.getAttribute('data-mf');render();return}
   var r=e.target.closest('[data-mr]');
-  if(r){
-    var a=r.getAttribute('data-mr').split('|'),nm=dn(a[0]),st0=curStore();
-    if(st0){
-      var mid=selMk(st0,nm),m=mid?ent(nm,mid):null;
-      if(!m&&mid){m={id:'m'+Date.now()+Math.floor(Math.random()*1e9),name:nm,part:npart(nm),mk:mid,rate:''};S.machines.push(m)}
-      if(m){m.rate=m.rate===a[1]?'':a[1];save();render()}
-    }
-    return;
-  }
+  if(r){var a=r.getAttribute('data-mr').split('|'),m=mfind(a[0]);if(m){m.rate=m.rate===a[1]?'':a[1];save();render()}return}
   var g=e.target.closest('[data-ma]');
-  if(g){var st=curStore();if(st){setPlace(st,dn(g.getAttribute('data-ma')),function(p){p.gone=!p.gone});save();render()}return}
+  if(g){var m2=mfind(g.getAttribute('data-ma')),st=curStore();if(m2&&st){var i=m2.ab.indexOf(st.id);if(i>=0)m2.ab.splice(i,1);else m2.ab.push(st.id);save();render()}return}
   var x=e.target.closest('[data-mx]');
-  if(x){var n3=dn(x.getAttribute('data-mx'));pendM=n3;pend=null;pendS=null;pendK=null;document.getElementById('mt').textContent='「'+n3+'」を削除しますか？（全メーカー・全店舗から消えます）';document.getElementById('md').hidden=false;return}
+  if(x){var m3=mfind(x.getAttribute('data-mx'));if(m3){pendM=m3.id;pend=null;pendS=null;pendK=null;document.getElementById('mt').textContent='「'+m3.name+'」を削除しますか？（同じメーカーの全店舗から消えます）';document.getElementById('md').hidden=false}return}
   var kx=e.target.closest('[data-kx]');
   if(kx){var k=S.makers.find(function(q){return q.id===kx.getAttribute('data-kx')});if(k){pendK=k.id;pendM=null;pend=null;pendS=null;document.getElementById('mt').textContent='メーカー「'+k.name+'」を削除しますか？（このメーカーのマシンと評価も消えます）';document.getElementById('md').hidden=false}return}
   if(e.target.closest('#madd')){addMachine();return}
@@ -704,23 +702,17 @@ document.body.addEventListener('click',function(e){
 });
 document.body.addEventListener('change',function(e){
   var t=e.target;if(!t||!t.closest)return;
-  var pm=t.closest('[data-pm]');
-  if(pm){var st=curStore();if(st){setPlace(st,dn(pm.getAttribute('data-pm')),function(p){p.mk=pm.value});save();render()}return}
   var n=t.closest('[data-mnm]');
-  if(n){
-    var old=dn(n.getAttribute('data-mnm')),v=n.value.trim().slice(0,30);
-    if(v&&v!==old&&names().indexOf(v)<0){
-      S.machines.forEach(function(q){if(q.name===old)q.name=v});
-      Object.keys(S.place).forEach(function(sid){var o=S.place[sid];if(o[old]){o[v]=o[old];delete o[old]}});
-    }
-    save();render();return;
-  }
+  if(n){var m=mfind(n.getAttribute('data-mnm')),v=n.value.trim().slice(0,30);
+    if(m&&v&&!S.machines.some(function(q){return q!==m&&q.mk===m.mk&&q.name===v}))m.name=v;
+    save();render();return}
   var p=t.closest('[data-mp]');
-  if(p){var nm=dn(p.getAttribute('data-mp'));if(M.indexOf(p.value)>=0){S.machines.forEach(function(q){if(q.name===nm)q.part=p.value});save();render()}return}
+  if(p){var m2=mfind(p.getAttribute('data-mp'));if(m2&&M.indexOf(p.value)>=0){m2.part=p.value;save();render()}return}
   var kn=t.closest('[data-kn]');
   if(kn){var k=S.makers.find(function(q){return q.id===kn.getAttribute('data-kn')}),kv=kn.value.trim().slice(0,20);
     if(k&&kv&&!S.makers.some(function(q){return q!==k&&q.name===kv}))k.name=kv;
     save();render();return}
+  if(t.id==='mks'){var st=curStore();if(st){st.mk=t.value;save();render()}return}
   if(t.id==='mrf'){mrf=t.value;render()}
 });
 document.getElementById('mn').addEventListener('keydown',function(e){if(e.key==='Enter')addMachine()});
@@ -741,31 +733,19 @@ function b64e(str){var b=new TextEncoder().encode(str),t='';for(var i=0;i<b.leng
 function b64d(t){var x=atob(String(t).replace(/\s/g,'')),b=new Uint8Array(x.length);for(var i=0;i<x.length;i++)b[i]=x.charCodeAt(i);return new TextDecoder().decode(b)}
 function ghUrl(){return 'https://api.github.com/repos/'+CS.repo+'/contents/workout-data.json'}
 function ghHead(){return {'Authorization':'Bearer '+CS.token,'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'}}
-function snapshot(){return JSON.stringify({app:'workout',v:3,rev:S.rev||0,ex:S.ex,stores:S.stores,visits:S.visits,makers:S.makers,machines:S.machines,place:S.place})}
+function snapshot(){return JSON.stringify({app:'workout',v:3,rev:S.rev||0,ex:S.ex,stores:S.stores,visits:S.visits,makers:S.makers,machines:S.machines})}
 function setCloud(t){var el=document.getElementById('cs');if(el)el.textContent=t}
 function nowHM(){var d=new Date();return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)}
 function localEmpty(){return S.ex.every(function(e){return !e.dates.length})&&!Object.keys(S.visits).length&&!S.machines.length}
 function toPack(d){
-  var nm={},vis={},kn={},pl={};
+  var nm={},vis={},kn={};
   (d.makers||[]).forEach(function(k){kn[k.id]=k.name});
   (d.stores||[]).forEach(function(x){nm[x.id]=x.name});
   Object.keys(d.visits||{}).forEach(function(k){var a=(d.visits[k]||[]).map(function(id){return nm[id]}).filter(Boolean);if(a.length)vis[k]=a});
   var mc=(Array.isArray(d.machines)?d.machines:[]).filter(function(m){return m&&typeof m.name==='string'}).map(function(m){
     return{name:m.name,part:m.part,rate:m.rate,maker:kn[m.mk]||'',absent:(Array.isArray(m.ab)?m.ab:[]).map(function(id){return nm[id]}).filter(Boolean)};
   });
-  var hasPlace=d.place&&typeof d.place==='object';
-  if(hasPlace)Object.keys(d.place).forEach(function(sid){
-    var sn=nm[sid],o=d.place[sid];if(!sn||!o||typeof o!=='object')return;
-    var r={};
-    Object.keys(o).forEach(function(n){var p=o[n];if(p)r[n]={maker:kn[p.mk]||'',gone:!!p.gone}});
-    pl[sn]=r;
-  });
-  var out={app:'workout',v:3,ex:d.ex||[],stores:(d.stores||[]).map(function(x){
-    var ids=Array.isArray(x.mks)?x.mks:(x.mk?[x.mk]:[]),ms=ids.map(function(id){return kn[id]}).filter(Boolean);
-    return{name:x.name,c:x.c,maker:ms[0]||'',makers:ms};
-  }),visits:vis,machines:mc};
-  if(hasPlace)out.place=pl;
-  return out;
+  return {app:'workout',v:2,ex:d.ex||[],stores:(d.stores||[]).map(function(x){return{name:x.name,c:x.c,maker:kn[x.mk]||''}}),visits:vis,machines:mc};
 }
 function adopt(d){
   S.ex=(Array.isArray(d.ex)?d.ex:[]).filter(function(e){return e&&typeof e.name==='string'&&e.id});
@@ -773,7 +753,6 @@ function adopt(d){
   S.visits=(d.visits&&typeof d.visits==='object')?d.visits:{};
   if(Array.isArray(d.makers))S.makers=d.makers;
   if(Array.isArray(d.machines))S.machines=d.machines;
-  S.place=(d.place&&typeof d.place==='object')?d.place:{};
   S.rev=+d.rev||0;
   S.ex.forEach(function(e){if(!Array.isArray(e.dates))e.dates=[];if(M.indexOf(e.part)<0)e.part=guess(e.name)||''});
   fixMachines();
@@ -855,12 +834,13 @@ function closeMd(){pend=null;pendS=null;pendM=null;pendK=null;document.getElemen
 document.getElementById('mc').onclick=closeMd;
 document.getElementById('md').addEventListener('click',function(e){if(e.target===this)closeMd()});
 document.getElementById('mo').onclick=function(){
-  if(pendK){var kid=pendK;S.machines=S.machines.filter(function(q){return q.mk!==kid});S.makers=S.makers.filter(function(q){return q.id!==kid});Object.keys(S.place).forEach(function(sid){var o=S.place[sid];Object.keys(o).forEach(function(n){if(o[n].mk===kid)o[n].mk=''})});save()}
-  else if(pendM){var pn=pendM;S.machines=S.machines.filter(function(q){return q.name!==pn});Object.keys(S.place).forEach(function(sid){delete S.place[sid][pn]});save()}
+  if(pendK){var kid=pendK;S.machines=S.machines.filter(function(q){return q.mk!==kid});S.makers=S.makers.filter(function(q){return q.id!==kid});S.stores.forEach(function(q){if(q.mk===kid)q.mk=''});save()}
+  else if(pendM){S.machines=S.machines.filter(function(q){return q.id!==pendM});save()}
   else if(pendS){delStore(pendS)}
   else if(pend){S.ex=S.ex.filter(function(q){return q.id!==pend});save()}
   closeMd();render();
 };
+syncMf();
 render();
 </script><script>
 if('serviceWorker' in navigator){
