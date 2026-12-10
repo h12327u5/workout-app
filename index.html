@@ -167,7 +167,7 @@ span.ss.none{color:#9ca3af;background:#f6f7f9;font-weight:600}
 <div class="bar"><select id="mrf"><option value="">評価：すべて</option><option value="want">使いたい</option><option value="good">効く</option><option value="unk">分からない</option><option value="none">未評価</option></select><button id="med">編集</button></div>
 <div id="ml" style="margin-top:6px"></div>
 <h2>マシンを追加</h2>
-<div class="bar" style="margin-top:0"><input type="text" id="mn" placeholder="マシン名（例：チェストプレス）" maxlength="30"><button class="p" id="madd">追加</button></div>
+<div class="bar" style="margin-top:0"><input type="text" id="mn" placeholder="マシン名（例：チェストプレス）" maxlength="30"><select id="mmk" hidden></select><button class="p" id="madd">追加</button></div>
 <div class="sub" id="mhint" style="margin-top:6px"></div>
 <div id="mmg"></div>
 </div>
@@ -222,6 +222,9 @@ S.ex.forEach(function(e){
   if(M.indexOf(e.part)<0){var g=guess(e.name);e.part=g||OLD[e.part]||''}
 });
 function mkId(){return 'k'+Date.now()+Math.floor(Math.random()*1e6)}
+function stMks(st){var a=Array.isArray(st.mks)?st.mks:(st.mk?[st.mk]:[]);return a.filter(function(id){return S.makers.some(function(k){return k.id===id})})}
+function setStMks(st,a){st.mks=a;st.mk=a[0]||''}
+function mksLabel(st){return stMks(st).map(function(id){return mkName(id)}).join('・')}
 function fixMachines(){
   if(!Array.isArray(S.makers))S.makers=[];
   S.makers=S.makers.filter(function(k){return k&&typeof k.name==='string'&&k.id});
@@ -237,7 +240,7 @@ function fixMachines(){
       m.mk=u.id;
     }
   });
-  S.stores.forEach(function(st){if(st.mk&&!S.makers.some(function(k){return k.id===st.mk}))st.mk=''});
+  S.stores.forEach(function(st){setStMks(st,stMks(st))});
   ensureCommon();
 }
 function ensureCommon(){
@@ -314,17 +317,18 @@ function todayStore(){
 }
 function syncMf(){var vs=S.visits[dt.value]||[];if(vs.length&&vs.indexOf(mf)<0)mf=vs[0]}
 function partMachines(ex,st){
-  if(!st||!st.mk)return [];
+  if(!st)return [];
+  var mk=stMks(st);if(!mk.length)return [];
   return S.machines.filter(function(m){
-    return m.mk===st.mk&&m.ab.indexOf(st.id)<0&&((ex.part&&m.part===ex.part)||m.name===ex.name);
+    return mk.indexOf(m.mk)>=0&&m.ab.indexOf(st.id)<0&&((ex.part&&m.part===ex.part)||m.name===ex.name);
   }).sort(function(a,b){
-    return (a.name===ex.name?0:1)-(b.name===ex.name?0:1)||a.name.localeCompare(b.name,'ja');
+    return (a.name===ex.name?0:1)-(b.name===ex.name?0:1)||a.name.localeCompare(b.name,'ja')||mk.indexOf(a.mk)-mk.indexOf(b.mk);
   });
 }
-function availAt(ex,st){return !st||!st.mk||partMachines(ex,st).length>0}
+function availAt(ex,st){return !st||!stMks(st).length||partMachines(ex,st).length>0}
 function sumBtn(ex,st){
   if(!st)return '';
-  if(!st.mk)return '<span class="ss none">この店舗のメーカーが未設定です</span>';
+  if(!stMks(st).length)return '<span class="ss none">この店舗のメーカーが未設定です</span>';
   var ms=partMachines(ex,st);
   if(!ms.length)return '<span class="ss none">この店舗にはなし</span>';
   var c={want:0,good:0,unk:0,'':0};
@@ -336,11 +340,12 @@ function sumBtn(ex,st){
   return '<button class="ss" data-o="'+ex.id+'">'+h+'<span>'+(OPEN[ex.id]?'▴':'▾')+'</span></button>';
 }
 function panelHtml(ex,st){
-  if(!st||!st.mk||!OPEN[ex.id])return '';
+  if(!st||!stMks(st).length||!OPEN[ex.id])return '';
   var ms=partMachines(ex,st);if(!ms.length)return '';
-  return '<div class="mpn"><div class="sub" style="margin-bottom:6px">'+esc(st.name)+'（'+esc(mkName(st.mk))+'）のマシン</div>'+ms.map(function(m){
-    var oth=S.machines.filter(function(o){return o.name===m.name&&o.mk!==m.mk&&o.rate}).map(function(o){return esc(mkName(o.mk))+'：'+RL[o.rate]}).join('　');
-    return '<div class="mrow"><div class="mh"><b>'+esc(m.name)+'</b></div>'+(oth?'<div class="mst">他メーカー　'+oth+'</div>':'')+'<div class="rb">'+RT.map(function(r){
+  var multi=stMks(st).length>1;
+  return '<div class="mpn"><div class="sub" style="margin-bottom:6px">'+esc(st.name)+'（'+esc(mksLabel(st))+'）のマシン</div>'+ms.map(function(m){
+    var oth=S.machines.filter(function(o){return o.name===m.name&&o.mk!==m.mk&&stMks(st).indexOf(o.mk)<0&&o.rate}).map(function(o){return esc(mkName(o.mk))+'：'+RL[o.rate]}).join('　');
+    return '<div class="mrow"><div class="mh"><b>'+esc(m.name)+'</b>'+(multi?'<span class="pt">'+esc(mkName(m.mk))+'</span>':'')+'</div>'+(oth?'<div class="mst">他メーカー　'+oth+'</div>':'')+'<div class="rb">'+RT.map(function(r){
       return '<button class="'+(m.rate===r[0]?'on':'')+'" style="--col:'+RC[r[0]]+'" data-mr="'+m.id+'|'+r[0]+'">'+r[1]+'</button>';
     }).join('')+'</div></div>';
   }).join('')+'</div>';
@@ -389,7 +394,7 @@ function addEx(name,part){
 }
 function row(ex){
   var gx=grpInfo(ex),n=since(ex),on=ex.dates.indexOf(dt.value)>=0,pl=ex.part||'未分類',st=todayStore();
-  var nost=st&&st.mk&&!partMachines(ex,st).length?' nost':'';
+  var nost=st&&stMks(st).length&&!partMachines(ex,st).length?' nost':'';
   var badge=edit?'<select class="pt" data-p="'+ex.id+'">'+M.map(function(m){return '<option'+(m===ex.part?' selected':'')+'>'+m+'</option>'}).join('')+(ex.part?'':'<option selected>未分類</option>')+'</select>':'<span class="pt">'+pl+'</span>';
   return '<div class="row '+(on?'done':'')+(ex.hid?' hid':'')+nost+'"'+gx.style+'><div class="ic '+(BACK.indexOf(ex.part)>=0?'b':M.indexOf(ex.part)>=0?'f':'')+'">'+vl(ex.part)+icon(ex.part)+'</div><div class="nm"><span>'+esc(ex.name)+'</span>'+badge+(ex.hid?'<span class="hd">非表示</span>':'')+gx.line+sumBtn(ex,st)+(edit?gx.sel+'<button class="vb" data-v="'+ex.id+'">'+(ex.hid?'表示に戻す':'非表示にする')+'</button>':'')+'</div><div class="rt"><div class="d">'+label(n)+'</div><div class="bt"><button class="p'+(on?' on':'')+'" data-t="'+ex.id+'">'+(on?'✓ 済':'やった')+'</button>'+
   (edit?'<button class="x" data-x="'+ex.id+'">✕</button>':'')+'</div></div>'+panelHtml(ex,st)+'</div>';
@@ -404,6 +409,9 @@ function render(){
 }
 document.body.addEventListener('click',function(e){
   var t=e.target.closest('[data-t]');if(t){toggle(t.getAttribute('data-t'));return}
+  var mk2=e.target.closest('[data-mk2]');
+  if(mk2){var pr=mk2.getAttribute('data-mk2').split('|'),stx=S.stores.find(function(q){return q.id===pr[0]});
+    if(stx){var arr=stMks(stx).slice(),ix=arr.indexOf(pr[1]);if(ix>=0)arr.splice(ix,1);else arr.push(pr[1]);setStMks(stx,arr);save();render()}return}
   var o=e.target.closest('[data-o]');if(o){var oi=o.getAttribute('data-o');OPEN[oi]=!OPEN[oi];render();return}
   var v=e.target.closest('[data-v]');if(v){var vq=find(v.getAttribute('data-v'));if(vq){vq.hid=!vq.hid;save();render()}return}
   var x=e.target.closest('[data-x]');
@@ -432,7 +440,7 @@ function pack(){
   S.stores.forEach(function(st){nm[st.id]=st.name});
   Object.keys(S.visits).forEach(function(k){var a=S.visits[k].map(function(id){return nm[id]}).filter(Boolean);if(a.length)vis[k]=a});
   var mc=S.machines.map(function(m){return{name:m.name,part:m.part,rate:m.rate,maker:mkName(m.mk),absent:m.ab.map(function(id){return nm[id]}).filter(Boolean)}});
-  return JSON.stringify({app:'workout',v:2,exportedAt:new Date().toISOString(),ex:S.ex,stores:S.stores.map(function(st){return{name:st.name,c:st.c,maker:mkName(st.mk)}}),visits:vis,machines:mc});
+  return JSON.stringify({app:'workout',v:2,exportedAt:new Date().toISOString(),ex:S.ex,stores:S.stores.map(function(st){return{name:st.name,c:st.c,maker:mkName(stMks(st)[0]),makers:stMks(st).map(function(id){return mkName(id)})}}),visits:vis,machines:mc});
 }
 function importText(txt,quiet){
   try{
@@ -467,8 +475,8 @@ function importText(txt,quiet){
     }
     (Array.isArray(j.stores)?j.stores:[]).forEach(function(x){
       if(!x||typeof x.name!=='string')return;
-      var st=ensureStore(x.name),k=x.maker?ensureMaker(x.maker):null;
-      if(st&&k&&!st.mk)st.mk=k.id;
+      var st=ensureStore(x.name),ns=(Array.isArray(x.makers)&&x.makers.length?x.makers:[x.maker]).map(function(n){return ensureMaker(n)}).filter(Boolean);
+      if(st){var cur=stMks(st).slice();ns.forEach(function(k){if(cur.indexOf(k.id)<0)cur.push(k.id)});setStMks(st,cur)}
     });
     if(j.visits&&typeof j.visits==='object')Object.keys(j.visits).forEach(function(d){
       if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||!Array.isArray(j.visits[d]))return;
@@ -568,8 +576,10 @@ function renderStores(){
   var sh=document.getElementById('sh');
   if(!S.stores.length)sh.textContent='';
   else if(!ts)sh.textContent='今日の店舗を選ぶと、各種目にその店舗のマシン評価が出ます。';
-  else if(!ts.mk)sh.innerHTML='<span>この店舗のメーカー：</span><select id="mks2"><option value="">選んでください</option>'+S.makers.map(function(k){return '<option value="'+k.id+'">'+esc(k.name)+'</option>'}).join('')+'</select>';
-  else sh.textContent='メーカー：'+mkName(ts.mk)+'　各種目の「効く」などの表示をタップすると、マシンの評価ができます。';
+  else{
+    var sm=stMks(ts);
+    sh.innerHTML='<span>メーカー：</span>'+(S.makers.length?S.makers.map(function(k){return '<button class="sc sm'+(sm.indexOf(k.id)>=0?' on':'')+'" style="--col:var(--ac)" data-mk2="'+ts.id+'|'+k.id+'"><i></i>'+esc(k.name)+'</button>'}).join(''):'<span>未登録（マシン評価タブの「編集」で追加できます）</span>')+(sm.length?'<span style="flex:1 1 100%">各種目の「効く」などの表示をタップすると、マシンの評価ができます。</span>':'<span style="flex:1 1 100%">この店舗のメーカーを選んでください（2つあれば両方選べます）。</span>');
+  }
   var ed=document.getElementById('ste'),k=document.getElementById('sn');k=k?k.value:'';
   if(!edit){ed.innerHTML='';return}
   ed.innerHTML='<div class="cbox" style="margin-top:10px">'+S.stores.map(function(st){
@@ -603,7 +613,6 @@ document.body.addEventListener('change',function(e){
   if(n){var st=S.stores.find(function(q){return q.id===n.getAttribute('data-sn')}),v=n.value.trim().slice(0,20);
     if(st&&v&&!S.stores.some(function(q){return q!==st&&q.name===v}))st.name=v;
     save();render()}
-  if(e.target&&e.target.id==='mks2'){var ts=todayStore();if(ts&&e.target.value){ts.mk=e.target.value;save();render()}}
 });
 document.body.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.id==='sn')addStore()});
 /* ---- マシン評価タブ ---- */
@@ -613,7 +622,7 @@ function curStore(){return S.stores.find(function(q){return q.id===mf})}
 function mkName(id){var k=S.makers.find(function(q){return q.id===id});return k?k.name:''}
 function mrow(m,st){
   var gone=m.ab.indexOf(st.id)>=0,top;
-  var oth=S.machines.filter(function(o){return o.name===m.name&&o.mk!==m.mk&&o.rate}).map(function(o){return esc(mkName(o.mk))+'：'+RL[o.rate]}).join('　');
+  var oth=S.machines.filter(function(o){return o.name===m.name&&o.mk!==m.mk&&stMks(st).indexOf(o.mk)<0&&o.rate}).map(function(o){return esc(mkName(o.mk))+'：'+RL[o.rate]}).join('　');
   var lk=S.ex.some(function(e){return e.name===m.name});
   if(mEdit){
     top=(lk?'<div class="mh"><b>'+esc(m.name)+'</b><span class="pt">種目と連動</span></div>':'<div class="mh"><input type="text" maxlength="30" data-mnm="'+m.id+'" value="'+esc(m.name)+'"><button class="x" data-mx="'+m.id+'">✕</button></div>')+
@@ -621,7 +630,7 @@ function mrow(m,st){
   }else{
     top='<div class="mh"><b>'+esc(m.name)+'</b></div>';
   }
-  return '<div class="mrow'+(gone?' ab':'')+'">'+top+(oth?'<div class="mst">他メーカー　'+oth+'</div>':'')+'<div class="rb">'+RT.map(function(r){
+  return '<div class="mrow'+(gone?' ab':'')+'">'+(stMks(st).length>1?'<div class="mk-lbl">'+esc(mkName(m.mk))+'</div>':'')+top+(oth?'<div class="mst">他メーカー　'+oth+'</div>':'')+'<div class="rb">'+RT.map(function(r){
     return '<button class="'+(m.rate===r[0]?'on':'')+'" style="--col:'+RC[r[0]]+'" data-mr="'+m.id+'|'+r[0]+'">'+r[1]+'</button>';
   }).join('')+'</div></div>';
 }
@@ -637,35 +646,39 @@ function renderMachines(){
   document.getElementById('mfs').innerHTML=S.stores.length?S.stores.map(function(q){
     return '<button class="sc'+(mf===q.id?' on':'')+'" style="--col:'+scol(q)+'" data-mf="'+q.id+'"><i></i>'+esc(q.name)+'</button>';
   }).join(''):'<span class="sub">店舗がありません。「種目」タブの「編集」で追加できます。</span>';
-  document.getElementById('mkl').innerHTML=st?'<span class="mk-lbl">この店舗のメーカー</span><select id="mks"><option value="">未設定</option>'+S.makers.map(function(k){
-    return '<option value="'+k.id+'"'+(k.id===st.mk?' selected':'')+'>'+esc(k.name)+'</option>';
-  }).join('')+'</select>':'';
+  document.getElementById('mkl').innerHTML=st?'<span class="mk-lbl">この店舗のメーカー</span>'+S.makers.map(function(k){
+    return '<button class="sc sm'+(stMks(st).indexOf(k.id)>=0?' on':'')+'" style="--col:var(--ac)" data-mk2="'+st.id+'|'+k.id+'"><i></i>'+esc(k.name)+'</button>';
+  }).join(''):'';
   document.getElementById('mrf').value=mrf;
   document.getElementById('med').textContent=mEdit?'編集を終了':'編集';
-  var list=[];
-  if(st&&st.mk)list=S.machines.filter(function(m){
-    return m.mk===st.mk&&(mEdit||m.ab.indexOf(st.id)<0)&&(!mrf||(mrf==='none'?!m.rate:m.rate===mrf));
+  var list=[],smk=st?stMks(st):[];
+  if(smk.length)list=S.machines.filter(function(m){
+    return smk.indexOf(m.mk)>=0&&(mEdit||m.ab.indexOf(st.id)<0)&&(!mrf||(mrf==='none'?!m.rate:m.rate===mrf));
   }).sort(function(a,b){
     var x=M.indexOf(a.part),y=M.indexOf(b.part);x=x<0?99:x;y=y<0?99:y;
-    return x-y||a.name.localeCompare(b.name,'ja');
+    return x-y||a.name.localeCompare(b.name,'ja')||smk.indexOf(a.mk)-smk.indexOf(b.mk);
   });
   document.getElementById('mcnt').textContent=list.filter(function(m){return m.ab.indexOf(st.id)<0}).length+'台';
   var h='',lp=null;
   list.forEach(function(m){var p=m.part||'未分類';if(p!==lp){h+='<div class="gh">'+p+'</div>';lp=p}h+=mrow(m,st)});
-  if(!h&&st)h='<div class="sub" style="margin-top:10px">'+(!st.mk?'この店舗のメーカーを選ぶと、マシンを記録できます。メーカーがまだ無い場合は「編集」で追加できます。':S.machines.some(function(m){return m.mk===st.mk})?'条件に合うマシンがありません。':'マシンを追加してください。')+'</div>';
+  if(!h&&st)h='<div class="sub" style="margin-top:10px">'+(!smk.length?'この店舗のメーカーを選ぶと、マシンを記録できます。メーカーがまだ無い場合は「編集」で追加できます。':S.machines.some(function(m){return smk.indexOf(m.mk)>=0})?'条件に合うマシンがありません。':'マシンを追加してください。')+'</div>';
   document.getElementById('ml').innerHTML=h;
-  document.getElementById('mhint').textContent=st&&st.mk?'追加すると、「'+mkName(st.mk)+'」のマシンとして登録されます（同じメーカーの店舗で共通です）。':'';
+  document.getElementById('mhint').textContent=smk.length?'追加すると、'+(smk.length>1?'選んだメーカー':'「'+mkName(smk[0])+'」')+'のマシンとして登録されます（同じメーカーの店舗で共通です）。':'';
+  var sel2=document.getElementById('mmk');
+  if(sel2){var pv=sel2.value;sel2.hidden=smk.length<2;sel2.innerHTML=smk.map(function(id){return '<option value="'+id+'">'+esc(mkName(id))+'</option>'}).join('');if(smk.indexOf(pv)>=0)sel2.value=pv}
   var kv=document.getElementById('kn');kv=kv?kv.value:'';
   document.getElementById('mmg').innerHTML=mEdit?'<h2>メーカーの管理</h2><div class="cbox">'+S.makers.map(function(k){
     return '<div class="ser"><input type="text" maxlength="20" data-kn="'+k.id+'" value="'+esc(k.name)+'"><button class="x" data-kx="'+k.id+'">✕</button></div>';
   }).join('')+'<div class="sub" style="margin-top:6px">新しいメーカーを追加（種目名と、今のメーカーに共通するマシン名が、評価なしで入ります）</div><div class="bar"><input type="text" id="kn" maxlength="20" placeholder="メーカー名" value="'+esc(kv)+'"><button class="p" id="kadd">追加</button></div></div>':'';
 }
 function addMachine(){
-  var st=curStore();if(!st||!st.mk)return;
+  var st=curStore();if(!st)return;
+  var smk=stMks(st);if(!smk.length)return;
+  var mkid=smk.length>1?document.getElementById('mmk').value:smk[0];if(!mkid)return;
   var i=document.getElementById('mn'),v=i.value.trim().slice(0,30);if(!v)return;
-  var d=S.machines.find(function(m){return m.name===v&&m.mk===st.mk});
+  var d=S.machines.find(function(m){return m.name===v&&m.mk===mkid});
   if(d){var ix=d.ab.indexOf(st.id);if(ix>=0){d.ab.splice(ix,1);save()}}
-  else{S.machines.push({id:'m'+Date.now()+Math.floor(Math.random()*1e6),name:v,part:guess(v),mk:st.mk,ab:[],rate:''});save()}
+  else{S.machines.push({id:'m'+Date.now()+Math.floor(Math.random()*1e6),name:v,part:guess(v),mk:mkid,ab:[],rate:''});save()}
   i.value='';render();
 }
 function addMaker(){
@@ -682,7 +695,7 @@ function addMaker(){
   Object.keys(base||{}).forEach(function(n){
     S.machines.push({id:'m'+Date.now()+Math.floor(Math.random()*1e9),name:n,part:part[n]||'',mk:k.id,ab:[],rate:''});
   });
-  var st=curStore();if(st&&!st.mk)st.mk=k.id;
+  var st=curStore();if(st&&!stMks(st).length)setStMks(st,[k.id]);
   i.value='';save();render();
 }
 document.body.addEventListener('click',function(e){
@@ -712,7 +725,6 @@ document.body.addEventListener('change',function(e){
   if(kn){var k=S.makers.find(function(q){return q.id===kn.getAttribute('data-kn')}),kv=kn.value.trim().slice(0,20);
     if(k&&kv&&!S.makers.some(function(q){return q!==k&&q.name===kv}))k.name=kv;
     save();render();return}
-  if(t.id==='mks'){var st=curStore();if(st){st.mk=t.value;save();render()}return}
   if(t.id==='mrf'){mrf=t.value;render()}
 });
 document.getElementById('mn').addEventListener('keydown',function(e){if(e.key==='Enter')addMachine()});
@@ -745,7 +757,7 @@ function toPack(d){
   var mc=(Array.isArray(d.machines)?d.machines:[]).filter(function(m){return m&&typeof m.name==='string'}).map(function(m){
     return{name:m.name,part:m.part,rate:m.rate,maker:kn[m.mk]||'',absent:(Array.isArray(m.ab)?m.ab:[]).map(function(id){return nm[id]}).filter(Boolean)};
   });
-  return {app:'workout',v:2,ex:d.ex||[],stores:(d.stores||[]).map(function(x){return{name:x.name,c:x.c,maker:kn[x.mk]||''}}),visits:vis,machines:mc};
+  return {app:'workout',v:2,ex:d.ex||[],stores:(d.stores||[]).map(function(x){return{name:x.name,c:x.c,maker:kn[x.mk]||'',makers:(Array.isArray(x.mks)?x.mks:(x.mk?[x.mk]:[])).map(function(id){return kn[id]}).filter(Boolean)}}),visits:vis,machines:mc};
 }
 function adopt(d){
   S.ex=(Array.isArray(d.ex)?d.ex:[]).filter(function(e){return e&&typeof e.name==='string'&&e.id});
@@ -834,7 +846,7 @@ function closeMd(){pend=null;pendS=null;pendM=null;pendK=null;document.getElemen
 document.getElementById('mc').onclick=closeMd;
 document.getElementById('md').addEventListener('click',function(e){if(e.target===this)closeMd()});
 document.getElementById('mo').onclick=function(){
-  if(pendK){var kid=pendK;S.machines=S.machines.filter(function(q){return q.mk!==kid});S.makers=S.makers.filter(function(q){return q.id!==kid});S.stores.forEach(function(q){if(q.mk===kid)q.mk=''});save()}
+  if(pendK){var kid=pendK;S.machines=S.machines.filter(function(q){return q.mk!==kid});S.makers=S.makers.filter(function(q){return q.id!==kid});S.stores.forEach(function(q){setStMks(q,stMks(q))});save()}
   else if(pendM){S.machines=S.machines.filter(function(q){return q.id!==pendM});save()}
   else if(pendS){delStore(pendS)}
   else if(pend){S.ex=S.ex.filter(function(q){return q.id!==pend});save()}
