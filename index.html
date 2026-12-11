@@ -669,7 +669,7 @@ function renderMachines(){
   var items=[],mm=st?mmOf(st):{};
   function okRate(it){return !mrf||(it.rec&&(mrf==='none'?!it.rec.rate:it.rec.rate===mrf))}
   if(st){
-    items=(mEdit?allNames():Object.keys(mm)).map(function(n){return mitem(st,n)}).filter(function(it){return mEdit?okRate(it):(it.rec&&okRate(it))});
+    items=(mEdit?allNames():Object.keys(mm)).filter(function(n){return !S.ex.some(function(e){return e.name===n&&e.hid})}).map(function(n){return mitem(st,n)}).filter(function(it){return mEdit?okRate(it):(it.rec&&okRate(it))});
     items.sort(function(a,b){
       var x=M.indexOf(a.part),y=M.indexOf(b.part);x=x<0?99:x;y=y<0?99:y;
       return x-y||a.name.localeCompare(b.name,'ja');
