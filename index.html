@@ -123,7 +123,7 @@ input[type=text]{flex:1}
 .mh input{flex:1}
 .mst{font-size:12px;color:var(--sub);margin-top:6px;overflow-wrap:anywhere}
 .rb{display:flex;gap:6px;margin-top:8px}
-.rb button{flex:1;padding:8px 4px;font-size:14px;font-weight:600}
+.rb button{flex:1;padding:8px 2px;font-size:13px;font-weight:600;white-space:nowrap}
 .rb button.on{background:var(--col);border-color:var(--col);color:#fff}
 .sc.sm{padding:5px 10px;font-size:13px}
 .gh{font-size:13px;font-weight:700;color:var(--sub);margin:16px 0 6px}
@@ -164,7 +164,7 @@ span.ss.none{color:#9ca3af;background:#f6f7f9;font-weight:600}
 <div class="sub" style="margin-top:12px">店舗</div>
 <div class="stc" id="mfs"></div>
 <div class="bar" id="mkl"></div>
-<div class="bar"><select id="mrf"><option value="">評価：すべて</option><option value="want">使いたい</option><option value="good">効く</option><option value="unk">分からない</option><option value="none">未評価</option></select><button id="med">編集</button></div>
+<div class="bar"><select id="mrf"><option value="">評価：すべて</option><option value="want">使いたい</option><option value="good">効く</option><option value="hard">使いにくい</option><option value="unk">分からない</option><option value="none">未評価</option></select><button id="med">編集</button></div>
 <div id="ml" style="margin-top:6px"></div>
 <h2>マシンを追加</h2>
 <div class="bar" style="margin-top:0"><input type="text" id="mn" placeholder="マシン名（例：チェストプレス）" maxlength="30"><select id="mmk" hidden></select><button class="p" id="madd">追加</button></div>
@@ -188,7 +188,7 @@ span.ss.none{color:#9ca3af;background:#f6f7f9;font-weight:600}
 <script>
 var KEY='workout-v1',edit=false,pend=null,mTab=0,mf='',mrf='',mEdit=false,pendM=null,pendK=null,OPEN={};
 var M=['大胸筋','広背筋','脊柱起立筋','僧帽筋','三角筋','上腕二頭筋','上腕三頭筋','前腕筋群','腹直筋','腹斜筋','大臀筋','中臀筋','大腿四頭筋','ハムストリングス','内転筋','下腿三頭筋','前脛骨筋'];
-var RT=[['want','使いたい'],['good','効く'],['unk','分からない']],RC={want:'#2563eb',good:'#4d7c0f',unk:'#6b7280'},RATES=['want','good','unk'];
+var RT=[['want','使いたい'],['good','効く'],['hard','使いにくい'],['unk','分からない']],RC={want:'#2563eb',good:'#4d7c0f',hard:'#d97706',unk:'#6b7280'},RATES=['want','good','hard','unk'];
 var BACK=['僧帽筋','広背筋','脊柱起立筋','上腕三頭筋','大臀筋','中臀筋','ハムストリングス','下腿三頭筋'];
 var OLD={'胸':'大胸筋','背中':'広背筋','肩':'三角筋','腕':'上腕二頭筋','腹筋':'腹直筋','脚':'大腿四頭筋'};
 var KW=[['腹斜筋',['腹斜','ツイスト','サイドベンド','サイドクランチ','サイドプランク','オブリーク','ウッドチョップ']],
@@ -347,7 +347,7 @@ function sumBtn(ex,st){
   if(!hasMm(st))return '<span class="ss none">この店舗のマシンが未登録です（マシン評価タブで設定）</span>';
   var ms=partMachines(ex,st);
   if(!ms.length)return '<span class="ss none">この店舗にはなし</span>';
-  var c={want:0,good:0,unk:0,'':0};
+  var c={want:0,good:0,hard:0,unk:0,'':0};
   ms.forEach(function(m){c[m.rate||'']++});
   var h=RT.filter(function(r){return c[r[0]]}).map(function(r){
     return '<span class="r" style="--col:'+RC[r[0]]+'"><i></i>'+r[1]+' '+c[r[0]]+'</span>';
@@ -628,7 +628,7 @@ document.body.addEventListener('change',function(e){
 });
 document.body.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.id==='sn')addStore()});
 /* ---- マシン評価タブ ---- */
-var RL={want:'使いたい',good:'効く',unk:'分からない'};
+var RL={want:'使いたい',good:'効く',hard:'使いにくい',unk:'分からない'};
 function mfind(id){return S.machines.find(function(m){return m.id===id})}
 function curStore(){return S.stores.find(function(q){return q.id===mf})}
 function mkName(id){var k=S.makers.find(function(q){return q.id===id});return k?k.name:''}
