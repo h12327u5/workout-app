@@ -350,9 +350,9 @@ function sumBtn(ex,st){
   var c={want:0,good:0,hard:0,unk:0,'':0};
   ms.forEach(function(m){c[m.rate||'']++});
   var h=RT.filter(function(r){return c[r[0]]}).map(function(r){
-    return '<span class="r" style="--col:'+RC[r[0]]+'"><i></i>'+r[1]+' '+c[r[0]]+'</span>';
+    return '<span class="r" style="--col:'+RC[r[0]]+'"><i></i>'+r[1]+'</span>';
   }).join('');
-  if(c[''])h+='<span class="r" style="--col:#d1d5db"><i></i>未評価 '+c['']+'</span>';
+  if(c[''])h+='<span class="r" style="--col:#d1d5db"><i></i>未評価</span>';
   return '<button class="ss" data-o="'+ex.id+'">'+h+'<span>'+(OPEN[ex.id]?'▴':'▾')+'</span></button>';
 }
 function panelHtml(ex,st){
