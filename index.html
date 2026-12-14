@@ -336,7 +336,7 @@ function partMachines(ex,st){
   if(!st)return [];
   var mm=mmOf(st);
   return Object.keys(mm).map(function(n){return recOf(n,mm[n])}).filter(function(m){
-    return m&&((ex.part&&m.part===ex.part)||m.name===ex.name);
+    return m&&m.name===ex.name;
   }).sort(function(a,b){
     return (a.name===ex.name?0:1)-(b.name===ex.name?0:1)||a.name.localeCompare(b.name,'ja');
   });
